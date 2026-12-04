@@ -255,6 +255,44 @@ record Status(@JsonProperty("credentialsLocked") boolean credentialsLocked) {}
             "record Login(String password) {}", source="test")["status"])
 
 
+class DeprecatedEndpointsProbe(unittest.TestCase):
+    """check_deprecated_endpoints warns about the paths with a sunset, and only those."""
+
+    def verdict(self, line):
+        audit = load_audit()
+        with tempfile.TemporaryDirectory() as root:
+            with open(os.path.join(root, "Client.java"), "w") as f:
+                f.write(line + "\n")
+            audit.check_deprecated_endpoints(root)
+        [result] = audit.RESULTS
+        return result
+
+    def test_sunsetting_paths_warn_with_their_date_and_replacement(self):
+        for line, expected in (
+            ('get("/v1/partners/search?query=x");',
+             "GET /v1/partners/search (semantic partner search) "
+             "(sunset 2027-07-31, use GET /v1/partners/{searchTerm})"),
+            ('get("/v1/webhooks");',
+             "v1 webhook registration/list (sunset 2027-07-31, use /v2/webhooks)"),
+            ('post("/v1/webhooks?companyId=1", body);',
+             "v1 webhook registration/list (sunset 2027-07-31, use /v2/webhooks)"),
+        ):
+            with self.subTest(line=line):
+                result = self.verdict(line)
+                self.assertEqual("WARN", result["status"], result["detail"])
+                self.assertIn("Client.java: " + expected, result["detail"])
+
+    def test_paths_without_a_sunset_pass(self):
+        for line in ('get("/v1/partners/{searchTerm}");',
+                     'get("/v1/partners/searchable");',
+                     'delete("/v1/webhooks/7");',
+                     'post("/v1/webhooks/{id}/secret");',
+                     'delete("/v1/webhooks/" + id);'):
+            with self.subTest(line=line):
+                result = self.verdict(line)
+                self.assertEqual("PASS", result["status"], result["detail"])
+
+
 class ExitCodeContract(unittest.TestCase):
     """The workflow keys on the exit code, so one probe runs the script for real."""
 

@@ -374,7 +374,9 @@ def check_deprecated_endpoints(root):
     # The webhook date is PROVISIONAL(tsanetgit/Connect-API-Code#211): the
     # February review may move it.
     deprecated = {
-        r"/v1/webhooks": ("v1 webhook registration/list", "2027-07-31", "/v2/webhooks"),
+        # Only the collection path: /v1/webhooks/{id}, /{id}/secret and
+        # /{id}/deliveries have no sunset.
+        r"/v1/webhooks(?![\w/-])": ("v1 webhook registration/list", "2027-07-31", "/v2/webhooks"),
         r"/v1/collaboration-requests[\"'\s]*\+?\s*$": (
             "GET /v1/collaboration-requests (list)", "2027-07-31",
             "GET /v2/collaboration-requests"),
