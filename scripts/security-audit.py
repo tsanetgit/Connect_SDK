@@ -370,11 +370,17 @@ def check_tls(root):
 
 def check_deprecated_endpoints(root):
     cat = "platform-deadlines"
+    # Sunsets from tsanetgit/Connect-API-Code#261 and tsanetgit/Connect-API-Code#203.
+    # The webhook date is PROVISIONAL(tsanetgit/Connect-API-Code#211): the
+    # February review may move it.
     deprecated = {
-        r"/v1/webhooks": ("v1 webhook registration/list", "2027-01-01", "/v2/webhooks"),
+        r"/v1/webhooks": ("v1 webhook registration/list", "2027-07-31", "/v2/webhooks"),
         r"/v1/collaboration-requests[\"'\s]*\+?\s*$": (
-            "GET /v1/collaboration-requests (list)", "2027-01-01",
+            "GET /v1/collaboration-requests (list)", "2027-07-31",
             "GET /v2/collaboration-requests"),
+        r"/v1/partners/search\b": (
+            "GET /v1/partners/search (semantic partner search)", "2027-07-31",
+            "GET /v1/partners/{searchTerm}"),
     }
     found = []
     for rel, body in walk_sources(root):
