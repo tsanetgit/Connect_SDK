@@ -24,10 +24,15 @@ public class PartnerSelectionResolver {
         String searchTerm = CliArgs.search(args)
             .orElseThrow(() -> new IllegalArgumentException("Provide --search TERM"));
         if (CliArgs.hasFlag(args, "--semantic")) {
-            Integer limit = CliArgs.searchLimit(args).orElse(null);
-            return session.partners().searchPartnersSemantic(searchTerm, limit);
+            return searchSemantic(searchTerm, CliArgs.searchLimit(args).orElse(null));
         }
         return session.partners().searchPartners(searchTerm);
+    }
+
+    // --semantic stays until the API removes GET /v1/partners/search; the SDK method goes with it.
+    @SuppressWarnings("removal")
+    private List<PartnerSelectionDto> searchSemantic(String searchTerm, Integer limit) {
+        return session.partners().searchPartnersSemantic(searchTerm, limit);
     }
 
     public long resolveReceiverCompanyId(String[] args, Scanner scanner, CliRunContext cliRunContext) {
@@ -65,7 +70,7 @@ public class PartnerSelectionResolver {
     ) {
         if (partners.isEmpty()) {
             throw new IllegalStateException(
-                "No partners matched the search. Try a different --search value or use --semantic for natural language search."
+                "No partners matched the search. Try a different --search value."
             );
         }
         if (partners.size() == 1) {

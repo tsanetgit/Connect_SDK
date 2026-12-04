@@ -317,7 +317,7 @@ Case responses include approval and other comment-like activity on a collaborati
 | Method | Description |
 |--------|-------------|
 | `searchPartners(searchTerm)` | Keyword search via `GET /v1/partners/{searchTerm}`. Stores results locally (keyed by search term). |
-| `searchPartnersSemantic(query, limit)` | **Deprecated, do not use.** Semantic search via `GET /v1/partners/search`, which returns HTTP 500 on BETA and DEV and is being deprecated in the API specification. Use `searchPartners`. Stores results locally (keyed by query). |
+| `searchPartnersSemantic(query, limit)` | **Deprecated for removal, do not use.** Semantic search via `GET /v1/partners/search`, which the Connect API has deprecated with a sunset of 2027-07-31, and which has never returned results on BETA or DEV. Use `searchPartners`. The method will be removed from the SDK when the API removes the endpoint. Stores results locally (keyed by query). |
 | `listStoredPartners()` | Returns all cached partner search results. |
 | `listStoredPartnersForSearchTerm(searchTerm)` | Returns cached results for one search term. |
 
@@ -474,7 +474,7 @@ session.collaborationRequests().createRequest(
 
 Semantic search:
 
-> **Deprecated.** `GET /v1/partners/search` returns HTTP 500 on BETA and DEV and is being deprecated in the API specification. Use `searchPartners` (keyword search) instead.
+> **Deprecated for removal.** The Connect API has deprecated `GET /v1/partners/search`, with a sunset of 2027-07-31, and it has never returned results on BETA or DEV. Use `searchPartners` (keyword search) instead.
 
 ```java
 session.partners().searchPartnersSemantic("partners specializing in cloud infrastructure", 10);
@@ -583,7 +583,7 @@ Select partner (1-3): 2
 
 Semantic search:
 
-> **Deprecated.** `GET /v1/partners/search` returns HTTP 500 on BETA and DEV and is being deprecated in the API specification. Use `searchPartners` (keyword search) instead.
+> **Deprecated for removal.** The Connect API has deprecated `GET /v1/partners/search`, with a sunset of 2027-07-31, and it has never returned results on BETA or DEV. Use `searchPartners` (keyword search) instead.
 
 ```text
 partners --search "partners specializing in AWS networking" --semantic --limit 5
@@ -617,7 +617,7 @@ Provide --company-id ID, --department-id ID, --document-id ID, or --search TERM
 Validation examples:
 
 ```text
-No partners matched the search. Try a different --search value or use --semantic for natural language search.
+No partners matched the search. Try a different --search value.
 Partner index 4 is out of range (1-3).
 Provide --company-id ID or --search TERM to find a partner (optional --partner-index N).
 ```
