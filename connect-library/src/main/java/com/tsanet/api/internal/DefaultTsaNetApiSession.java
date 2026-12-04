@@ -700,6 +700,7 @@ final class DefaultTsaNetApiSession implements TsaNetApiSession, AuthFacade, Col
     }
 
     @Override
+    @SuppressWarnings("removal") // implements the deprecated PartnersFacade method until it is removed
     public List<PartnerSelectionDto> searchPartnersSemantic(String query, Integer limit) {
         return partnersGateway.searchPartnersSemantic(query, limit);
     }

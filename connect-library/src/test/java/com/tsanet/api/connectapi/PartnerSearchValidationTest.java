@@ -24,11 +24,13 @@ class PartnerSearchValidationTest {
     }
 
     @Test
+    @SuppressWarnings("removal")
     void itAcceptsValidSemanticQuery() {
         assertThat(PartnerSearchValidation.validateSemanticQuery("partners who handle AWS").valid()).isTrue();
     }
 
     @Test
+    @SuppressWarnings("removal")
     void itRejectsInvalidSemanticLimit() {
         assertThat(PartnerSearchValidation.validateSemanticLimit(0).message()).contains("limit");
         assertThat(PartnerSearchValidation.validateSemanticLimit(51).message()).contains("limit");

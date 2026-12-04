@@ -23,7 +23,7 @@ public class PartnersCommand implements Command {
 
     @Override
     public String description() {
-        return "Search partners (--search TERM, optional --semantic, --limit N, --partner-index N)";
+        return "Search partners (--search TERM, optional --semantic (deprecated), --limit N, --partner-index N)";
     }
 
     @Override

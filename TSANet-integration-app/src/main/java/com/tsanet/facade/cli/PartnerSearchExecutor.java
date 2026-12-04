@@ -20,7 +20,7 @@ public class PartnerSearchExecutor {
         if (partners.isEmpty()) {
             System.out.println(EntityPrinter.error(
                 cliRunContext,
-                "No partners matched the search. Try a different --search value or use --semantic for natural language search."
+                "No partners matched the search. Try a different --search value."
             ));
             return;
         }

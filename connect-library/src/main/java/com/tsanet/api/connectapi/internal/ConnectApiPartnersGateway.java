@@ -41,6 +41,7 @@ public class ConnectApiPartnersGateway {
         return partners;
     }
 
+    @SuppressWarnings("removal") // the semantic validation members go when this method does
     public List<PartnerSelectionDto> searchPartnersSemantic(String query, Integer limit) {
         requireLogin();
 
