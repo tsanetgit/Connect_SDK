@@ -60,7 +60,7 @@ By design. The container filesystem is ephemeral (`TSANET_DEMO_DATA_DIR`, defaul
 Re-enter them in Settings after each cycle. Locally, credentials persist in
 `~/.tsanet-demo-ui/` until cleared.
 
-**Hosted demo loads with no password prompt**
+**Hosted demo loads with no sign-in page**
 `TSANET_DEMO_AUTH_PASSWORD` is unset, so the gate is off and the demo is open to
 anyone with the URL. Set `TSANET_DEMO_AUTH_USER` and `TSANET_DEMO_AUTH_PASSWORD` in
 the host's configuration and redeploy immediately.

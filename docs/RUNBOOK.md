@@ -304,7 +304,8 @@ aws ecs list-service-deployments --region <REGION> --cluster default --service c
 The public URL is in `describe-express-gateway-service` under
 `activeConfigurations[].ingressPaths[].endpoint` (`https://<name>-<suffix>.ecs.<REGION>.on.aws`).
 It is minted per service: deleting and recreating the service changes it. Expect `/healthz` 200
-and `/` 401 (the gate).
+and, from `curl`, `/` 401 (the gate); a browser is sent to the sign-in page instead. To check a login,
+`curl -u '<GATE_USER>:<GATE_PASSWORD>' https://<HOST>/api/login` answers with that login's name.
 
 **Ship a new build:** push the new sha tag, point `primary-container.json` at it, then
 
@@ -337,7 +338,11 @@ the other one to see a demo signed in as nobody. The gate passwords live only in
 password is a new SSM value plus the same `update-express-gateway-service` call, which starts a
 new deployment even when the container settings are unchanged (observed: an update with an
 identical container block started a new deployment; the app reads every login once at startup,
-and ECS resolves secrets when a task starts). A gate configuration the app refuses (a guest
+and ECS resolves secrets when a task starts). A browser's sign-in is a session held in the task's
+memory, so every deployment signs every browser out, and people sign in again with the current
+password. The session cookie is marked `Secure`: a browser keeps it over https, and browsers make an
+exception for `localhost` over plain http (seen in Chrome), so a gated demo reached over plain http
+on any other host cannot stay signed in. A gate configuration the app refuses (a guest
 password with no operator password, the same username for two logins, or a workspace list it cannot
 use) exits the task at
 startup, so the deployment never reaches `SUCCESSFUL` in `list-service-deployments`; the reason

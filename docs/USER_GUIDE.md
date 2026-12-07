@@ -81,17 +81,22 @@ same for a company whose configuration the platform doesn't show through
 these endpoints (today, a MongoDB one; `tsanetgit/Connect-API-Code#170`), and
 Save replaces it.
 
-When the app is deployed with the Basic-auth gate enabled
-(`TSANET_DEMO_AUTH_PASSWORD` set), the browser prompts for the gate
-credentials before the page loads — that gate protects the demo itself and is
-unrelated to the BETA member credentials entered inside it. The demo is protected
+When the app is deployed with the gate enabled
+(`TSANET_DEMO_AUTH_PASSWORD` set), the demo shows a sign-in page before anything else
+and asks for the gate login. That gate protects the demo itself and is
+unrelated to the BETA member credentials entered inside it. Once you are signed in, the header shows
+**Log out** with the login you used: it ends the sign-in in that browser, and the demo asks for a
+login again. A sign-in also ends after 8 hours with no request, and when the demo is restarted or
+redeployed. The demo is protected
 against cross-site requests whether or not the gate is on: every mutating call must
 carry a token from the `XSRF-TOKEN` cookie as an `X-XSRF-TOKEN` header, which the page
 does for you, so another site can't act through a browser holding the login. A refused
 call shows a message asking you to reload the page. A script that drives the demo's API
 has to do the same: read the cookie from any `GET`, then send it back with the header. Without
 them, its mutating call answers `403` before the gate is checked, even with no login. It has to be the header: the
-`_csrf` form parameter isn't read. With the gate on, `/healthz` and the public-key path are open to a plain `GET` only. The operator can
+`_csrf` form parameter isn't read. With the gate on, `/healthz` and the public-key path are open to a plain `GET` only. A script
+signs in by sending the gate login as HTTP Basic with every request, as `curl -u` does. The demo never asks for
+it with a Basic challenge, so a client that waits to be asked gets a `401`; the script gets no session. The operator can
 also configure a second gate login for guests (`TSANET_DEMO_AUTH_GUEST_USER` and
 `TSANET_DEMO_AUTH_GUEST_PASSWORD`); it opens the same demo with the same rights, except that a guest login has a
 lower upload limit: 1 GB by default (`TSANET_DEMO_AUTH_GUEST_MAX_UPLOAD_BYTES`), against the operator's 20 GB. A guest's `POST`, `PUT` or
@@ -124,8 +129,9 @@ own E2EE partner table:
 - `TSANET_DEMO_CREDENTIALS_LOCKED` is one setting for the whole demo: it locks every workspace's
   credentials and partner table alike.
 
-A browser keeps the gate login it was given for a site. To move from one workspace to another, use a
-private window or a separate browser profile.
+To move from one workspace to another, use **Log out** in the header and sign in with the other
+workspace's login. A browser holds one sign-in for the demo at a time, in all its tabs: to have two
+workspaces open at once, use a private window or a separate browser profile.
 
 ### E2EE partner keys
 
@@ -288,8 +294,8 @@ manages subscriptions and shows TSANet's delivery attempts outward.
 ## 9. What the demo intentionally does not do
 
 - No inbound webhook receiver (subscriptions management only)
-- No per-person accounts or sessions: everyone who uses one gate login shares that workspace's
-  sign-in, SDK session and state. Workspaces separate teams, not people
+- No per-person accounts: everyone who uses one gate login shares that workspace's
+  member sign-in, SDK session and state. A browser's own session holds only which gate login it signed in with. Workspaces separate teams, not people
 - No case assignment, SLA, or reporting views — outside the SDK's surface
 - No first-receipt (`iat`, `jti`) checks on encrypted records: with no webhook receiver every record is a stored read, verified for signature, binding and digests only. No key rotation (one current key pair; replace the value and redeploy) and no key service (`SoftwareKeyOperations` holds the demo's own keys)
 

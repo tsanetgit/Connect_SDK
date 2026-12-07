@@ -124,6 +124,9 @@ class RefuseBeforeReadingTest {
         "POST,/api/requests/t/attachments,false,403",
         "POST,/api/requests/t/attachments,true,401",
         "PUT,/api/settings/beta/credentials,true,401",
+        // The sign-in route: the login it wants is in a header.
+        "POST,/api/login,false,403",
+        "POST,/api/login,true,401",
         // The public paths, for anything but a plain GET.
         "POST,/healthz,false,403",
         "POST,/healthz,true,401",
@@ -137,8 +140,10 @@ class RefuseBeforeReadingTest {
         // Paths the framework itself answers.
         "POST,/error,true,401",
         "GET,/error,false,401",
-        "POST,/logout,true,401",
         "POST,/no-such-path,true,401",
+        // The logout filter answers its path before the login check: there is nothing to end.
+        "POST,/logout,false,403",
+        "POST,/logout,true,204",
     })
     void aMultipartBodyWithNoLoginIsAnsweredUnread(String method, String path, boolean pair, String status) throws IOException {
         refusedUnread(method, path, MULTIPART, null, pair, status);
@@ -149,6 +154,7 @@ class RefuseBeforeReadingTest {
         "POST,/api/requests/t/attachments/v2,false,403",
         "POST,/api/requests/t/attachments/v2,true,401",
         "POST,/healthz,true,401",
+        "POST,/api/login,true,401",
     })
     void aMultipartBodyWithAWrongPasswordIsRefusedUnread(String method, String path, boolean pair, String status) throws IOException {
         refusedUnread(method, path, MULTIPART, basic("operator", "wrong"), pair, status);
@@ -171,6 +177,12 @@ class RefuseBeforeReadingTest {
     @Test
     void aMultipartTypeInAnotherCaseIsLeftUnreadOnAPublicPath() throws IOException {
         refusedUnread("GET", "/healthz", "MULTIPART/FORM-DATA; boundary=abc", null, false, "200");
+    }
+
+    /** Signing in reads the login from a header, so a body sent with it is left where it is. */
+    @Test
+    void aSignInIsAnsweredWithoutReadingABody() throws IOException {
+        refusedUnread("POST", "/api/login", MULTIPART, basic("operator", "op"), true, "204");
     }
 
     /** The control: this harness sees a server read a body, so the refusals above mean something. */

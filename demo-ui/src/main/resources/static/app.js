@@ -1263,4 +1263,21 @@ fetchJson('/api/version').then(({version}) => {
     line.hidden = false;
 }).catch(() => {});
 
+// The gate login this browser is signed in with. With the gate off there is none, and no button.
+fetchJson('/api/login').then(({login}) => {
+    if (!login) return;
+    const button = document.getElementById('logout-btn');
+    button.textContent = `Log out (${login})`;
+    button.hidden = false;
+    button.addEventListener('click', async () => {
+        try {
+            await fetchJson('/logout', {method: 'POST'});
+        } catch (err) {
+            button.textContent = `Log out failed: ${err.message}`;
+            return;
+        }
+        location.assign('/login.html');
+    });
+}).catch(() => {});
+
 refreshIdentity().then(loadRequests);
