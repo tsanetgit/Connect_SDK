@@ -324,9 +324,9 @@ the `DEV` pair; a configured workspace's seeds are in its entry in `TSANET_DEMO_
 them into the matching store at startup when that store is empty. With the seeds in place, keep
 the `environment` block from the example above (`TSANET_DEMO_CREDENTIALS_LOCKED` = `true`) and
 deploy: Settings becomes a read-only "Signed in as" view with the environment switch, and
-credential saves and clears are refused. The lock covers the E2EE partner table as well: its
+credential saves and clears are refused. The lock covers the operator's E2EE partner table as well (the workspace the operator and guest logins share): its
 add and remove endpoints refuse, the card shows the table read-only, and the pilot's keys come
-from `TSANET_DEMO_E2EE_PARTNERS_BETA` and `TSANET_DEMO_E2EE_PARTNERS_DEV` (above), or for a configured workspace from its `e2eePartners`, which the locked demo reads at startup. Rotating a seeded credential is a new SSM value plus a
+from `TSANET_DEMO_E2EE_PARTNERS_BETA` and `TSANET_DEMO_E2EE_PARTNERS_DEV` (above), which the locked demo reads at startup. A configured workspace starts from its own `e2eePartners` and can still add and remove its own entries on the card (tsanetgit/Connect_SDK#198). Entries added that way live in the ephemeral data dir, so a redeploy drops them, and the workspace's `e2eePartners` seed is read again at startup. Rotating a seeded credential is a new SSM value plus a
 redeploy, and that works only because the ECS filesystem is ephemeral: a seed never overwrites a
 stored credential, so on a persisted data dir you would clear `credentials-<env>.properties`
 first. Two rules for every value that reaches the demo through an environment variable (seeds and

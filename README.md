@@ -116,7 +116,7 @@ set the optional `TSANET_DEMO_SEED_BETA_USERNAME` / `_PASSWORD` and
 environment's store at startup when the store is empty, and never overwrites one. End-to-end encryption is on when
 `TSANET_DEMO_E2EE_PRIVATE_JWKS` holds the demo's own private JWK set (generated
 by `com.tsanet.demo.E2eeKeyGenerator`, see the RUNBOOK); unset, the demo is
-unchanged. On a locked demo the E2EE partner table is read-only too and comes
-from `TSANET_DEMO_E2EE_PARTNERS_BETA` / `_DEV`. Those two, and the `SEED` pairs above, are for the
+unchanged. On a locked demo the operator's E2EE partner table is read-only too and comes
+from `TSANET_DEMO_E2EE_PARTNERS_BETA` / `_DEV`; a configured workspace can still edit its own. Those two, and the `SEED` pairs above, are for the
 operator's workspace: a configured workspace takes its credentials and partner keys from its own
 entry in `TSANET_DEMO_WORKSPACES`.

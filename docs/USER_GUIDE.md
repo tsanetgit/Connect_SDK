@@ -105,9 +105,11 @@ sees whatever member credentials are currently stored and, unless the
 operator has locked them, can change them. With `TSANET_DEMO_CREDENTIALS_LOCKED`
 set, each environment card shows who the demo is signed in as, with the Make Active
 button on the other environments; saving or clearing credentials is refused, and the
-receiver-storage section is unaffected. The lock covers the E2EE partner keys too: the
+receiver-storage section is unaffected. The lock covers the operator's E2EE partner keys too
+(the workspace the operator and guest logins share): the
 card lists the table and the demo's JWKS URL read-only, with no Add / Replace form and
-no Remove buttons, and the add and remove endpoints refuse. On a locked hosted demo the
+no Remove buttons, and the add and remove endpoints refuse. A configured workspace can still
+add and remove its own partner keys. On a locked hosted demo the
 pilot's keys arrive through `TSANET_DEMO_E2EE_PARTNERS_BETA` and `_DEV` (RUNBOOK §6), or for a configured workspace through its own entry in `TSANET_DEMO_WORKSPACES`. When the operator has also seeded both environments
 (see the RUNBOOK), the hosted demo comes up already signed in on each, so a visitor only
 ever switches environments. Hand the guest login to
@@ -154,8 +156,9 @@ exactly as before.
   so on the hosted demo it is lost on redeploy like the credentials. The
   operator's seed restores it at startup: a variable for the operator's workspace, and for a
   configured workspace its entry in `TSANET_DEMO_WORKSPACES` (Runbook §6). With
-  `TSANET_DEMO_CREDENTIALS_LOCKED` set the table is read-only on the card and
-  the seed is its only source.
+  `TSANET_DEMO_CREDENTIALS_LOCKED` set the operator's table is read-only on the card and
+  the seed is its only source; a configured workspace's table stays editable, and a
+  redeploy drops what was added there.
 - The demo's own company is never in the table: its keys come from its own set.
 
 ## 4. Dashboard — collaboration cases
