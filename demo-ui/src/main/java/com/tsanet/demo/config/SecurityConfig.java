@@ -25,6 +25,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
 import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
 import org.springframework.security.web.csrf.CsrfException;
@@ -131,6 +132,16 @@ public class SecurityConfig {
         } else {
             // With no gate there is no login to end, so nothing answers the logout filter's path.
             http.logout(logout -> logout.disable());
+            // And nobody signs in: the sign-in page, opened by its address, sends the browser to the demo.
+            http.addFilterBefore((request, response, chain) -> {
+                HttpServletRequest asked = (HttpServletRequest) request;
+                if (HttpMethod.GET.matches(asked.getMethod()) && LOGIN_PAGE.equals(asked.getRequestURI())) {
+                    ((HttpServletResponse) response).setStatus(HttpStatus.FOUND.value());
+                    ((HttpServletResponse) response).setHeader(HttpHeaders.LOCATION, "/");
+                    return;
+                }
+                chain.doFilter(request, response);
+            }, AuthorizationFilter.class);
             http.authorizeHttpRequests(a -> a.anyRequest().permitAll());
         }
         return http.build();

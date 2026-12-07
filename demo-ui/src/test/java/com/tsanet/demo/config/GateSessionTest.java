@@ -246,6 +246,15 @@ class GateOffLoginTest {
         assertThat(login.body()).isEqualTo("{\"login\":null}");
     }
 
+    /** Nobody signs in with the gate off, so the sign-in page, opened by its address, leads to the demo. */
+    @Test
+    void theSignInPageSendsTheBrowserToTheDemo() throws Exception {
+        HttpResponse<String> answer = send("GET", "/login.html");
+
+        assertThat(answer.statusCode()).isEqualTo(302);
+        assertThat(answer.headers().firstValue("Location")).contains("/");
+    }
+
     @Test
     void aSignInKeepsNothingAndNothingAnswersLogout() throws Exception {
         HttpResponse<String> signIn = send("POST", "/api/login");
