@@ -172,14 +172,16 @@ table as JSON: each partner company id maps to `{"jwksUrl": "https://..."}` or
 `{"jwks": {"keys": [...]}}` (public keys only; a set with a private key is refused at startup). The
 seed applies only when that environment's table file is absent; a table edited on the card wins
 until the next redeploy. On a locked demo (`TSANET_DEMO_CREDENTIALS_LOCKED`) the card cannot
-edit the table, so the seed is the only way the pilot's keys get in. The same JSON shape is what the demo writes to `e2ee-partners-<env>.json`
+edit the operator's table, so the seed is the only way the pilot's keys get in there. The same JSON shape is what the demo writes to `e2ee-partners-<env>.json`
 in the data dir, so a table built on the card can be copied out as the seed. These two variables
 seed the operator's workspace. A configured workspace's table is seeded from its own `e2eePartners`
 (Workspaces, below) and takes nothing from them.
 
 If you give a guest login to people outside your team with E2EE on, run the demo locked, which
 needs the member seeds (see the lock paragraph below). On an unlocked demo, any gate login can add
-a partner JWKS URL, and the demo task then fetches it.
+a partner JWKS URL, and the demo task then fetches it. Locked, a configured workspace's login still
+can, in its own table (`tsanetgit/Connect_SDK#198`), so give workspace logins only to teams you would
+let do that.
 
 **Workspaces** (`tsanetgit/Connect_SDK#190`; optional). When several member teams use one hosted
 demo, give each team a workspace: its own gate login, and behind it its own member sign-in, case
@@ -219,8 +221,9 @@ example below. It is a JSON list with one object per workspace:
 - A workspace login has the guest's upload limit (`TSANET_DEMO_AUTH_GUEST_MAX_UPLOAD_BYTES`), with or
   without a guest login.
 - `TSANET_DEMO_CREDENTIALS_LOCKED` and the one E2EE key pair apply to every workspace. On a locked demo
-  a workspace's seeds are the only way its credentials and partner keys get in, so seed every
-  environment of every workspace, or expect the startup warning that names the workspace.
+  a workspace's seeds are the only way its credentials get in, so seed every
+  environment of every workspace, or expect the startup warning that names the workspace. Its
+  partner keys can come from its seed or be added on the card by its own login.
 - The demo refuses to start, naming `TSANET_DEMO_WORKSPACES`, the entry and the rule and never a value,
   when the list is not valid JSON, an entry has a field the demo does not know, a name is repeated or
   not allowed, a username has a colon in it (a browser's login cannot send one), two logins share a
@@ -324,9 +327,9 @@ the `DEV` pair; a configured workspace's seeds are in its entry in `TSANET_DEMO_
 them into the matching store at startup when that store is empty. With the seeds in place, keep
 the `environment` block from the example above (`TSANET_DEMO_CREDENTIALS_LOCKED` = `true`) and
 deploy: Settings becomes a read-only "Signed in as" view with the environment switch, and
-credential saves and clears are refused. The lock covers the E2EE partner table as well: its
+credential saves and clears are refused. The lock covers the operator's E2EE partner table as well (the workspace the operator and guest logins share): its
 add and remove endpoints refuse, the card shows the table read-only, and the pilot's keys come
-from `TSANET_DEMO_E2EE_PARTNERS_BETA` and `TSANET_DEMO_E2EE_PARTNERS_DEV` (above), or for a configured workspace from its `e2eePartners`, which the locked demo reads at startup. Rotating a seeded credential is a new SSM value plus a
+from `TSANET_DEMO_E2EE_PARTNERS_BETA` and `TSANET_DEMO_E2EE_PARTNERS_DEV` (above), which the locked demo reads at startup. A configured workspace starts from its own `e2eePartners` and can still add and remove its own entries on the card (tsanetgit/Connect_SDK#198). Entries added that way live in the ephemeral data dir, so a redeploy drops them, and the workspace's `e2eePartners` seed is read again at startup. Rotating a seeded credential is a new SSM value plus a
 redeploy, and that works only because the ECS filesystem is ephemeral: a seed never overwrites a
 stored credential, so on a persisted data dir you would clear `credentials-<env>.properties`
 first. Two rules for every value that reaches the demo through an environment variable (seeds and

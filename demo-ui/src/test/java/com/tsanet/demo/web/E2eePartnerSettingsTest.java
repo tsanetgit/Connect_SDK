@@ -10,16 +10,24 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.tsanet.demo.E2eeTestVectors;
+import com.tsanet.demo.config.DemoAuthProperties;
 import com.tsanet.demo.config.DemoE2eeProperties;
 import com.tsanet.demo.config.DemoProperties;
+import com.tsanet.demo.config.DemoWorkspacesProperties;
 import com.tsanet.demo.config.E2eeKeys;
 import com.tsanet.demo.config.EnvironmentService;
+import com.tsanet.demo.config.Workspaces;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.AuthorityUtils;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import tools.jackson.databind.json.JsonMapper;
@@ -51,6 +59,11 @@ class E2eePartnerSettingsTest {
         return MockMvcBuilders.standaloneSetup(new SettingsController(environments, new SessionGuard(environments), properties))
             .setControllerAdvice(new ApiErrorHandler())
             .build();
+    }
+
+    @AfterEach
+    void clearTheLogin() {
+        SecurityContextHolder.clearContext();
     }
 
     private Path file() {
@@ -174,7 +187,7 @@ class E2eePartnerSettingsTest {
     }
 
     /**
-     * The credentials lock covers the partner table (Shawn's decision on tsanetgit/Connect_SDK#155): a
+     * The credentials lock covers the default workspace's partner table (Shawn's decision on tsanetgit/Connect_SDK#155): a
      * locked demo lists the seeded table and reports the lock, so the page renders it read-only, and
      * refuses both writes before looking at the body; the seed is the table's only source there.
      */
@@ -214,5 +227,65 @@ class E2eePartnerSettingsTest {
             .andExpect(jsonPath("$.error").value(org.hamcrest.Matchers.containsString("TSANET_DEMO_E2EE_PRIVATE_JWKS")));
         mvc.perform(delete("/api/settings/beta/e2ee-partners/2087")).andExpect(status().isForbidden());
         assertThat(file()).doesNotExist();
+    }
+
+    /**
+     * A configured team workspace is opened by its own login alone, so on a locked demo it edits its own
+     * partner table (tsanetgit/Connect_SDK#198); the default workspace, which the operator and guest logins
+     * share, stays read-only as #155 decided, and credentials stay locked for both. E2EE is on, so every
+     * 403 below is the lock's, not the E2EE-off refusal.
+     */
+    @Test
+    void onALockedDemoATeamWorkspaceEditsItsOwnTableAndTheSharedOneStaysLocked() throws Exception {
+        DemoProperties properties = new DemoProperties(
+            Map.of("beta", new DemoProperties.EnvironmentDef("Beta", "http://localhost:9", null, null)),
+            "beta", dataDir.toString(), true, null, true, null);
+        Workspaces workspaces = new Workspaces(properties, E2eeKeys.fromJson(v.memberAPrivateJwks()),
+            new DemoE2eeProperties(null, Map.of()),
+            new DemoAuthProperties("operator", "op", new DemoAuthProperties.Guest("visitor", "g", null)),
+            new DemoWorkspacesProperties("[{\"name\": \"team-a\", \"username\": \"team-a\", \"password\": \"s3cret-a-pw\"}]"));
+        try {
+            MockMvc mvc = MockMvcBuilders.standaloneSetup(new SettingsController(workspaces, new SessionGuard(workspaces), properties))
+                .setControllerAdvice(new ApiErrorHandler())
+                .build();
+
+            signedInAs("team-a");
+            mvc.perform(get("/api/settings"))
+                .andExpect(jsonPath("$.credentialsLocked").value(true))
+                .andExpect(jsonPath("$.partnerTableLocked").value(false));
+            mvc.perform(put("/api/settings/beta/e2ee-partners/2087").contentType(MediaType.APPLICATION_JSON)
+                    .content(json("jwks", v.publicJwks("memberB"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.environments[0].e2eePartners[0].companyId").value("2087"));
+            mvc.perform(put("/api/settings/beta/e2ee-partners/3104").contentType(MediaType.APPLICATION_JSON)
+                    .content(json("jwksUrl", "https://keys.partner.example/jwks.json")))
+                .andExpect(status().isOk());
+            mvc.perform(delete("/api/settings/beta/e2ee-partners/3104")).andExpect(status().isNoContent());
+            assertThat(workspaces.current().environments().partnerKeysFor("beta").entries().keySet()).containsExactly("2087");
+            assertThat(dataDir.resolve("workspaces/team-a/e2ee-partners-beta.json")).exists();
+            mvc.perform(delete("/api/settings/beta/credentials"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error").value(org.hamcrest.Matchers.containsString("Credentials are managed")));
+
+            for (String shared : List.of("operator", "visitor")) {
+                signedInAs(shared);
+                mvc.perform(get("/api/settings"))
+                    .andExpect(jsonPath("$.partnerTableLocked").value(true))
+                    .andExpect(jsonPath("$.environments[0].e2eePartners").doesNotExist());
+                mvc.perform(put("/api/settings/beta/e2ee-partners/2087").contentType(MediaType.APPLICATION_JSON)
+                        .content(json("jwks", v.publicJwks("memberB"))))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.error").value(org.hamcrest.Matchers.containsString("default workspace")));
+                mvc.perform(delete("/api/settings/beta/e2ee-partners/2087")).andExpect(status().isForbidden());
+            }
+            assertThat(dataDir.resolve("e2ee-partners-beta.json")).as("no write reached the shared workspace's store").doesNotExist();
+        } finally {
+            workspaces.close();
+        }
+    }
+
+    private static void signedInAs(String username) {
+        SecurityContextHolder.getContext().setAuthentication(
+            UsernamePasswordAuthenticationToken.authenticated(username, null, AuthorityUtils.createAuthorityList("ROLE_DEMO")));
     }
 }

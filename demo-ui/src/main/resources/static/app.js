@@ -139,7 +139,7 @@ function renderEnvSettings() {
             <p class="muted">Credentials are managed by the operator of this demo.</p>
             ${isActive ? '' : `<div class="button-row"><button type="button" class="env-switch-btn" data-env="${esc(env.key)}">Make Active</button></div>`}
             <div class="receiver-storage" data-env="${esc(env.key)}" data-configured="${env.configured}"></div>
-            <div class="e2ee-partners" data-env="${esc(env.key)}" data-locked="true"></div>
+            <div class="e2ee-partners" data-env="${esc(env.key)}"></div>
         ` : `
             <div class="env-head">
                 <span class="env-name">${esc(env.label)}</span>
@@ -205,15 +205,16 @@ function renderEnvSettings() {
 // pinned JWKS URL or a pasted public JWK set. Shown only when the demo holds its own keys; with
 // E2EE off the card is as it was. Values from the API are set through the DOM, not attributes.
 
-// Locked (tsanet.demo.credentials-locked): the table and the JWKS URL render read-only, with no form and
-// no Remove buttons; the server refuses the writes too, and the table comes from the seed variable.
+// Locked (tsanet.demo.credentials-locked, in the default workspace only; a configured workspace keeps its form,
+// tsanetgit/Connect_SDK#198): the table and the JWKS URL render read-only, with no form and no Remove buttons;
+// the server refuses the writes too, and the table comes from the seed variable.
 function renderE2eePartners(box, env) {
     if (!box) return;
     if (!state.e2ee?.enabled) {
         box.innerHTML = '';
         return;
     }
-    const locked = state.settings?.credentialsLocked === true;
+    const locked = state.settings?.partnerTableLocked === true;
     const jwksUrl = `${location.origin}${state.e2ee.jwksPath}`;
     const rows = (env.e2eePartners ?? []).map(p => `
         <tr>

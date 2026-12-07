@@ -73,7 +73,7 @@ public class SettingsController {
             .toList();
         boolean e2ee = environments().e2eeKeys().enabled();
         return new SettingsStatus(environments().activeEnvironment(), envs, properties.credentialChangesLocked(),
-            new E2eeStatus(e2ee, e2ee ? JwksController.PATH : null));
+            partnerTableLocked(), new E2eeStatus(e2ee, e2ee ? JwksController.PATH : null));
     }
 
     /**
@@ -90,15 +90,22 @@ public class SettingsController {
     }
 
     /**
-     * The lock covers the E2EE partner table too (Shawn's decision on tsanetgit/Connect_SDK#155):
-     * on a locked demo any gate login could otherwise replace a partner's keys with its own, and
-     * every later Encrypt to that company would go to the wrong key until a redeploy. Checked first,
-     * before the body is looked at. On a locked hosted demo the table comes from the seed variable.
+     * The lock covers the default workspace's E2EE partner table too (Shawn's decision on
+     * tsanetgit/Connect_SDK#155): the operator and guest logins share that workspace, so on a locked
+     * demo any of them could otherwise replace a partner's keys with its own, and every later Encrypt
+     * to that company would go to the wrong key until a redeploy. A configured workspace is opened by
+     * its own login alone, so its table stays editable (tsanetgit/Connect_SDK#198). The one place
+     * that decides; the page reads it as {@code partnerTableLocked}.
      */
+    private boolean partnerTableLocked() {
+        return properties.credentialChangesLocked() && Workspaces.DEFAULT.equals(workspaces.current().name());
+    }
+
+    /** Checked first, before the body is looked at. */
     private void requirePartnerTableUnlocked() {
-        if (properties.credentialChangesLocked()) {
+        if (partnerTableLocked()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-                "The E2EE partner table is managed by the operator of this demo (tsanet.demo.credentials-locked)");
+                "The default workspace's E2EE partner table is managed by the operator of this demo (tsanet.demo.credentials-locked)");
         }
     }
 
@@ -388,9 +395,12 @@ public class SettingsController {
     ) {
     }
 
-    /** {@code credentialsLocked} mirrors {@code tsanet.demo.credentials-locked}, so the page needn't guess; it covers the partner table too. */
+    /**
+     * {@code credentialsLocked} mirrors {@code tsanet.demo.credentials-locked}, so the page needn't guess.
+     * {@code partnerTableLocked} says whether this workspace's partner table is read-only: locked and the default workspace.
+     */
     public record SettingsStatus(String activeEnvironment, List<EnvironmentStatus> environments, boolean credentialsLocked,
-                                 E2eeStatus e2ee) {
+                                 boolean partnerTableLocked, E2eeStatus e2ee) {
     }
 
     private static URI parseJwksUrl(String url) {
