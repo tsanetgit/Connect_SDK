@@ -27,6 +27,18 @@ spring:
 
 server:
   port: 8090
+  servlet:
+    session:
+      # The gate's sign-in page starts a session (LoginController), and nothing else does. It ends
+      # at Log out, after this long with no request, or when the app restarts: sessions are held in
+      # memory.
+      timeout: 8h
+      cookie:
+        # Always, not only when the request looks secure: behind a load balancer that ends TLS the
+        # app sees plain http. Browsers make an exception for localhost over http (seen in Chrome),
+        # so a local run with the gate on still signs in; over http on any other host it does not.
+        secure: true
+        same-site: lax
 
 tsanet:
   demo:

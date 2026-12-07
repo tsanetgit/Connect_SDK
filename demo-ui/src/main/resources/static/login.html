@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sign in: TSANet Connect SDK Demo</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="tsanet-header">
+    <img src="assets/tsanet-logo.png" alt="TSANet" class="tsanet-logo">
+    <div>
+        <h1>Connect SDK Demo</h1>
+        <p class="subtitle">Sign in with the demo login you were given</p>
+    </div>
+</header>
+
+<main>
+    <section class="panel login-panel">
+        <h2>Sign in</h2>
+        <form id="login-form">
+            <label>Username
+                <input id="login-username" autocomplete="username" autofocus required>
+            </label>
+            <label>Password
+                <input id="login-password" type="password" autocomplete="current-password" required>
+            </label>
+            <div class="button-row">
+                <button type="submit">Sign in</button>
+                <span id="login-status" class="status"></span>
+            </div>
+        </form>
+    </section>
+</main>
+
+<script>
+    // The login goes once, in a header, to /api/login, which answers with a session cookie. A header
+    // the script sets is not kept by the browser the way an answer to its own password prompt is, so
+    // Log out can end the sign-in. SecurityConfig's CSRF check wants the cookie's token as a header.
+    document.getElementById('login-form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const status = document.getElementById('login-status');
+        const login = document.getElementById('login-username').value + ':' + document.getElementById('login-password').value;
+        const headers = {Authorization: 'Basic ' + btoa(String.fromCharCode(...new TextEncoder().encode(login)))};
+        const cookie = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]*)/);
+        if (cookie) headers['X-XSRF-TOKEN'] = decodeURIComponent(cookie[1]);
+        status.textContent = 'Signing in...';
+        try {
+            const res = await fetch('/api/login', {method: 'POST', headers});
+            if (res.status === 204) {
+                location.replace('/');
+            } else if (res.status === 401) {
+                status.textContent = 'That username and password were not accepted.';
+            } else if (res.status === 403) {
+                status.textContent = 'This page is out of date. Reload it and try again.';
+            } else {
+                status.textContent = `Sign-in failed: HTTP ${res.status}`;
+            }
+        } catch (err) {
+            status.textContent = `Sign-in failed: ${err.message}`;
+        }
+    });
+</script>
+</body>
+</html>

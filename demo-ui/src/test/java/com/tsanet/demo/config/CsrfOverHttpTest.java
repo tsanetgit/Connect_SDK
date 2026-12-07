@@ -15,8 +15,8 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 
 /**
  * A CSRF refusal over a real connection. MockMvc doesn't perform the container's error dispatch, so
- * only this shows the refusal stays a 403 instead of becoming the /error dispatch's 401, whose
- * {@code WWW-Authenticate} would make the browser prompt for the login.
+ * only this shows the refusal stays a 403 instead of becoming the /error dispatch's 401, which
+ * would tell the page it has no login.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
     "tsanet.demo.auth.username=operator",
