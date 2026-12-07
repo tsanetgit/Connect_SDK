@@ -129,7 +129,7 @@ own E2EE partner table:
   configured.
 - A workspace login has the guest's upload limit, with the same rules for `Content-Length`.
 - `TSANET_DEMO_CREDENTIALS_LOCKED` is one setting for the whole demo: it locks every workspace's
-  credentials and partner table alike.
+  credentials, and the operator's partner table; a configured workspace can still edit its own.
 
 To move from one workspace to another, use **Log out** in the header and sign in with the other
 workspace's login. A browser holds one sign-in for the demo at a time, in all its tabs: to have two
