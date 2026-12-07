@@ -23,6 +23,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
     "tsanet.demo.auth.username=operator",
     "tsanet.demo.auth.password=op",
+    "tsanet.demo.auth.guest.max-upload-bytes=64",  // small, so a short body shows which logins are held to it
     "tsanet.demo.workspaces.definitions="
         + "[{\"name\": \"team-a\", \"username\": \"team-a\", \"password\": \"a-gate-pw\"},"
         + " {\"name\": \"team-b\", \"username\": \"team-b\", \"password\": \"b-gate-pw\"}]",
@@ -186,6 +187,20 @@ class GateSessionTest {
         assertThat(get("/api/login", a).statusCode()).isEqualTo(401);
     }
 
+    /** The upload limit follows the login, however the request carries it: a session is held to it as a header is. */
+    @Test
+    void aSignedInWorkspaceLoginIsHeldToTheUploadLimit() throws Exception {
+        String overTheLimit = "{\"environment\":\"beta\"}" + " ".repeat(100);
+
+        HttpResponse<String> workspace = send("POST", "/api/settings/environment", signIn(TEAM_A), null, null, overTheLimit);
+        assertThat(workspace.statusCode()).isEqualTo(413);
+        assertThat(workspace.body()).contains(GuestUploadLimitFilter.OVER_THE_LIMIT);
+
+        // The operator's login has no such limit, signed in the same way.
+        String operator = signIn(basic("operator", "op"));
+        assertThat(send("POST", "/api/settings/environment", operator, null, null, overTheLimit).statusCode()).isEqualTo(200);
+    }
+
     /** A request that sends a Basic login is served as that login, whatever session comes with it. */
     @Test
     void aBasicLoginOutranksASessionForAnotherLogin() throws Exception {
@@ -213,22 +228,22 @@ class GateOffLoginTest {
             HttpResponse.BodyHandlers.ofString());
     }
 
+    /**
+     * The demo's own page, not the sign-in page, and its Logout hidden. The page's script shows the
+     * button only for the login name {@code /api/login} gives it (app.js), and here that is none.
+     */
     @Test
-    void thePageIsToldThereIsNoLoginSoItShowsNoLogout() throws Exception {
-        HttpResponse<String> answer = send("GET", "/api/login");
-
-        assertThat(answer.statusCode()).isEqualTo(200);
-        assertThat(answer.body()).isEqualTo("{\"login\":null}");
-    }
-
-    @Test
-    void thePageOpensWithNoSignIn() throws Exception {
+    void thePageOpensWithNoSignInAndItsLogoutStaysHidden() throws Exception {
         HttpResponse<String> page = HttpClient.newHttpClient().send(
             HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/")).header("Accept", "text/html").build(),
             HttpResponse.BodyHandlers.ofString());
 
         assertThat(page.statusCode()).isEqualTo(200);
-        assertThat(page.body()).contains("logout-btn");
+        assertThat(page.body()).contains("<button id=\"logout-btn\" class=\"secondary\" hidden>").doesNotContain("login-form");
+
+        HttpResponse<String> login = send("GET", "/api/login");
+        assertThat(login.statusCode()).isEqualTo(200);
+        assertThat(login.body()).isEqualTo("{\"login\":null}");
     }
 
     @Test
