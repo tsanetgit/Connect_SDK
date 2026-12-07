@@ -21,13 +21,15 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class LoginController {
 
+    public static final String PATH = "/api/login";
+
     /** The gate login a request carries; {@code login} is null when it carries none, as with the gate off. */
     public record GateLogin(String login) {
     }
 
     private final SecurityContextRepository sessions = new HttpSessionSecurityContextRepository();
 
-    @GetMapping("/api/login")
+    @GetMapping(PATH)
     public GateLogin login(Principal login) {
         return new GateLogin(login == null ? null : login.getName());
     }
@@ -36,9 +38,11 @@ public class LoginController {
      * Keeps the request's login in a new session, so the browser's later requests carry a cookie
      * and no password. The sign-in page sends the login in an {@code Authorization} header: no body
      * is read here or on the way here. A session the browser already had is ended first, whoever
-     * it was for. With the gate off there is no login to keep, and no session is made.
+     * it was for, and never counts as the login: {@code SecurityConfig} sets it aside for this
+     * route, so the header alone is checked. With the gate off there is no login to keep, and no
+     * session is made.
      */
-    @PostMapping("/api/login")
+    @PostMapping(PATH)
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void signIn(HttpServletRequest request, HttpServletResponse response) {
         if (request.getUserPrincipal() == null) {

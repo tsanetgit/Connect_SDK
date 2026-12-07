@@ -187,6 +187,26 @@ class GateSessionTest {
         assertThat(get("/api/login", a).statusCode()).isEqualTo(401);
     }
 
+    /**
+     * A sign-in is judged on the login it sends, never on the session that comes with it. Left to
+     * itself, the Basic filter skips its check for a username the request is already signed in as.
+     */
+    @Test
+    void aSignInIsJudgedOnTheLoginItSendsNotOnASessionItHas() throws Exception {
+        String a = signIn(TEAM_A);
+
+        HttpResponse<String> wrong = send("POST", "/api/login", a, basic("team-a", "wrong"), null, null);
+        assertThat(wrong.statusCode()).isEqualTo(401);
+        assertThat(sessionCookieSet(wrong)).isNull();
+
+        HttpResponse<String> none = send("POST", "/api/login", a, null, null, null);
+        assertThat(none.statusCode()).isEqualTo(401);
+        assertThat(sessionCookieSet(none)).isNull();
+
+        // A sign-in that was refused ends nothing: the browser is still signed in as it was.
+        assertThat(get("/api/login", a).body()).isEqualTo("{\"login\":\"team-a\"}");
+    }
+
     /** The upload limit follows the login, however the request carries it: a session is held to it as a header is. */
     @Test
     void aSignedInWorkspaceLoginIsHeldToTheUploadLimit() throws Exception {

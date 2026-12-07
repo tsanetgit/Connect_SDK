@@ -1,6 +1,7 @@
 package com.tsanet.demo.config;
 
 import com.tsanet.demo.web.JwksController;
+import com.tsanet.demo.web.LoginController;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -19,6 +20,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -32,6 +34,8 @@ import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.security.web.csrf.CsrfTokenRequestHandler;
 import org.springframework.security.web.csrf.XorCsrfTokenRequestAttributeHandler;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 
 @Configuration
 @EnableWebSecurity
@@ -123,6 +127,17 @@ public class SecurityConfig {
                 .logout(logout -> logout
                     .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT))
                     .deleteCookies("JSESSIONID"));
+            // A sign-in is judged on the login it sends, never on a session the browser already has:
+            // the Basic filter skips its check for a username the request is already signed in as,
+            // so a wrong password for that login would pass. Setting the session's login aside here
+            // ends nothing; a sign-in that is refused leaves the browser signed in as it was.
+            RequestMatcher signIn = PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, LoginController.PATH);
+            http.addFilterBefore((request, response, chain) -> {
+                if (signIn.matches((HttpServletRequest) request)) {
+                    SecurityContextHolder.setContext(SecurityContextHolder.createEmptyContext());
+                }
+                chain.doFilter(request, response);
+            }, BasicAuthenticationFilter.class);
             // The guest login and every workspace login are held to the guest's limit.
             boolean anyLimited = workspaces.all().stream()
                 .anyMatch(workspace -> workspace.logins().stream().anyMatch(Workspaces.Login::limitedUploads));
